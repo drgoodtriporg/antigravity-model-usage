@@ -1,0 +1,23 @@
+{
+  "name": "orbit-antigravity-model-usage",
+  "version": "1.0.0",
+  "private": false,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "description": "ORBIT — Zero-dependency AI Agent Model Usage & API Cost Telemetry Center for Antigravity 2.0, Claude Code, OpenAI Codex, Gemini CLI & Grok CLI (MCP Plugin + Web Dashboard + macOS Floating HUD & CLI)",
+  "bin": {
+    "orbit-usage": "./plugin/dist/cli.cjs"
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "pack": "node build.mjs --zip",
+    "web": "node plugin/dist/server.cjs --web --port 4318",
+    "demo": "node plugin/dist/server.cjs --web --port 4318 --demo",
+    "cli": "node plugin/dist/cli.cjs",
+    "verify": "node verify.mjs --skip-live",
+    "test": "node test/smoke.mjs"
+  }
+}

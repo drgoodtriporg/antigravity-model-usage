@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ORBIT // Desktop Floating HUD</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: auto;
+      background: transparent;
+      overflow: hidden;
+      font-family: 'JetBrains Mono', 'SF Mono', ui-monospace, Menlo, monospace;
+      color: #edf2f7;
+    }
+    body {
+      display: flex;
+      justify-content: flex-start;
+      align-items: flex-start;
+    }
+    body.dock-right { justify-content: flex-end; }
+
+    .hud-wrap {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 7px;
+      padding: 12px;
+      width: max-content;
+      height: max-content;
+      flex-shrink: 0;
+    }
+    body.dock-right .hud-wrap { align-items: flex-end; }
+
+    .pill {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      width: max-content;
+      height: 34px;
+      flex-shrink: 0;
+      padding: 0 12px 0 10px;
+      border-radius: 999px;
+      background: rgba(14, 17, 23, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(226, 232, 240, 0.16);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      cursor: pointer;
+      transition: border-color 0.18s ease;
+    }
+    body.expanded .pill, .pill:hover {
+      border-color: rgba(226, 232, 240, 0.36);
+    }
+
+    .drag-grip {
+      font-size: 10px;
+      color: rgba(226, 232, 240, 0.38);
+      cursor: grab;
+      letter-spacing: -1px;
+    }
+    .pill-items { display: inline-flex; align-items: center; gap: 10px; }
+    .p-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .p-short { color: rgba(226, 232, 240, 0.56); font-size: 10px; }
+    .p-val { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .pill-sep { width: 1px; height: 13px; background: rgba(226, 232, 240, 0.16); }
+
+    .p-badge-run {
+      font-size: 10px;
+      font-weight: 600;
+      color: #20c997;
+    }
+    .p-badge-unread {
+      font-size: 10px;
+      font-weight: 600;
+      color: #f59e0b;
+    }
+
+    .pill-ref-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(226, 232, 240, 0.14);
+      background: rgba(226, 232, 240, 0.05);
+      color: rgba(226, 232, 240, 0.76);
+      font-family: inherit;
+      font-size: 11px;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pill-ref-btn:hover { border-color: #38bdf8; color: #38bdf8; }
+    .spinning { animation: spinRef 0.65s linear infinite; }
+    @keyframes spinRef { to { transform: rotate(360deg); } }
+
+    .popover {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      width: 306px;
+      padding: 12px 13px;
+      border-radius: 13px;
+      background: rgba(14, 17, 23, 0.96);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(226, 232, 240, 0.16);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+    }
+    body.expanded .popover { display: flex; }
+
+    .pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 7px;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.1);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: rgba(226, 232, 240, 0.72);
+    }
+    .pop-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .pop-row-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+    }
+    .pop-bar {
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(226, 232, 240, 0.1);
+      overflow: hidden;
+    }
+    .pop-fill { height: 100%; border-radius: 999px; }
+    .pop-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      border-top: 1px solid rgba(226, 232, 240, 0.1);
+      font-size: 10.5px;
+      color: rgba(226, 232, 240, 0.56);
+    }
+    .open-dash-btn {
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #38bdf8;
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud-wrap" id="hud-wrap">
+    <div class="pill" id="hud-pill">
+      <span class="drag-grip" id="drag-grip" title="Drag HUD">⋮⋮</span>
+      <div class="pill-items" id="pill-items">
+        <span class="p-item"><span class="p-short">ORBIT</span><span class="p-val">…</span></span>
+      </div>
+      <button class="pill-ref-btn" id="pill-refresh" title="Force Sync Quotas">↻</button>
+    </div>
+
+    <div class="popover" id="hud-popover">
+      <div class="pop-head">
+        <span>ORBIT // LIVE QUOTAS</span>
+        <span id="pop-cost">$0.00 (24H)</span>
+      </div>
+      <div id="pop-pools" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div class="pop-foot">
+        <span id="pop-tok">0 tokens</span>
+        <button class="open-dash-btn" id="open-dash-btn">Dashboard ↗</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get('token') || '';
+    if (params.get('dock') === 'right') document.body.classList.add('dock-right');
+    if (!window.webkit?.messageHandlers?.hud) {
+      // Expand automatically when previewing /hud in a regular web browser
+      document.body.classList.add('expanded');
+    }
+
+    let isRefreshing = false;
+
+    function postNative(payload) {
+      try {
+        window.webkit?.messageHandlers?.hud?.postMessage(payload);
+      } catch {}
+    }
+
+    function reportSize() {
+      const wrap = document.getElementById('hud-wrap');
+      if (!wrap) return;
+      const r = wrap.getBoundingClientRect();
+      postNative({
+        type: 'resize',
+        width: Math.ceil(r.width),
+        height: Math.ceil(r.height),
+        expanded: document.body.classList.contains('expanded'),
+      });
+    }
+
+    function statusColor(status, fallback) {
+      if (status === 'danger') return '#f43f5e';
+      if (status === 'warning') return '#f59e0b';
+      return fallback || '#10b981';
+    }
+
+    function fmtReset(ms) {
+      if (ms === null || ms === undefined) return 'full';
+      const mins = Math.max(1, Math.ceil(ms / 60000));
+      const d = Math.floor(mins / 1440);
+      const h = Math.floor((mins % 1440) / 60);
+      const m = mins % 60;
+      if (d > 0) return d + 'd ' + h + 'h';
+      if (h > 0) return h + 'h ' + m + 'm';
+      return m + 'm';
+    }
+
+    async function loadHud(force = false) {
+      if (isRefreshing) return;
+      isRefreshing = true;
+      const btn = document.getElementById('pill-refresh');
+      if (btn && force) btn.classList.add('spinning');
+      try {
+        const qs = new URLSearchParams({ range: '24h' });
+        if (token) qs.set('token', token);
+        if (force) qs.set('force', '1');
+        if (window.__ORBIT_DEFAULT_DEMO__) qs.set('demo', '1');
+        const res = await fetch('/api/stats?' + qs.toString());
+        if (!res.ok) return;
+        const data = await res.json();
+        renderHud(data);
+      } catch {} finally {
+        isRefreshing = false;
+        if (btn) btn.classList.remove('spinning');
+      }
+    }
+
+    function renderHud(data) {
+      const pills = data.pills || [];
+      const itemsEl = document.getElementById('pill-items');
+      const poolsEl = document.getElementById('pop-pools');
+
+      if (pills.length === 0) {
+        itemsEl.innerHTML = '<span class="p-item"><span class="p-short">ORBIT</span><span class="p-val">READY</span></span>';
+      } else {
+        const htmlParts = pills.map((p) => {
+          const col = statusColor(p.status, p.color);
+          return '<span class="p-item"><span class="dot" style="background:' + col + '"></span><span class="p-short">' + p.short + '</span><span class="p-val">' + p.pct + '%</span></span>';
+        });
+        if (data.tasks?.runningCount > 0) {
+          htmlParts.push('<span class="pill-sep"></span><span class="p-badge-run">▶' + data.tasks.runningCount + '</span>');
+        } else if (data.tasks?.unreadCount > 0) {
+          htmlParts.push('<span class="pill-sep"></span><span class="p-badge-unread">●' + data.tasks.unreadCount + '</span>');
+        }
+        itemsEl.innerHTML = htmlParts.join('');
+      }
+
+      document.getElementById('pop-cost').textContent =
+        (data.costSummary?.formattedTotal || '$0.00') + ' (24H)';
+      const tok = Number(data.totalTokens) || 0;
+      document.getElementById('pop-tok').textContent =
+        (tok >= 1e6 ? (tok / 1e6).toFixed(2) + 'M' : tok >= 1e3 ? (tok / 1e3).toFixed(1) + 'K' : tok) +
+        ' tok · ' + (data.cacheHitRate || 0) + '% cache';
+
+      poolsEl.innerHTML = pills.length === 0
+        ? '<div style="font-size:11px;color:rgba(226,232,240,0.5);">No active agent pools detected yet.</div>'
+        : pills.map((p) => {
+            const col = statusColor(p.status, p.color);
+            return '<div class="pop-row">' +
+              '<div class="pop-row-top"><span>' + p.name + '</span><span style="color:' + col + ';font-weight:600;">' + p.pct + '% (' + fmtReset(p.refreshInMs) + ')</span></div>' +
+              '<div class="pop-bar"><div class="pop-fill" style="width:' + p.pct + '%;background:' + col + '"></div></div>' +
+            '</div>';
+          }).join('');
+
+      postNative({ type: 'syncMenuBar', title: data.menuBarText || 'ORBIT' });
+      requestAnimationFrame(reportSize);
+    }
+
+    window.__setExpanded = (exp) => {
+      document.body.classList.toggle('expanded', Boolean(exp));
+      requestAnimationFrame(reportSize);
+    };
+    window.__setDockSide = (side) => {
+      document.body.classList.toggle('dock-right', side === 'right');
+    };
+    window.__hudRefresh = () => loadHud(true);
+
+    document.getElementById('pill-refresh').addEventListener('click', (e) => {
+      e.stopPropagation();
+      loadHud(true);
+    });
+
+    document.getElementById('hud-pill').addEventListener('click', (e) => {
+      if (e.target.closest('#drag-grip') || e.target.closest('#pill-refresh')) return;
+      if (!window.webkit?.messageHandlers?.hud) {
+        document.body.classList.toggle('expanded');
+      } else {
+        postNative({ type: 'openDashboard' });
+      }
+    });
+
+    document.getElementById('open-dash-btn').addEventListener('click', () => {
+      if (window.webkit?.messageHandlers?.hud) {
+        postNative({ type: 'openDashboard' });
+      } else {
+        window.location.href = token ? '/dashboard?token=' + encodeURIComponent(token) : '/';
+      }
+    });
+
+    let dragStartScreen = null;
+    document.getElementById('drag-grip').addEventListener('mousedown', (e) => {
+      dragStartScreen = { x: e.screenX, y: e.screenY };
+      postNative({ type: 'dragStart' });
+      const onMove = (ev) => {
+        if (!dragStartScreen) return;
+        postNative({
+          type: 'dragMove',
+          dx: ev.screenX - dragStartScreen.x,
+          dy: ev.screenY - dragStartScreen.y,
+        });
+      };
+      const onUp = () => {
+        dragStartScreen = null;
+        postNative({ type: 'dragEnd' });
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    });
+
+    loadHud(false);
+    setInterval(() => loadHud(false), 12000);
+  </script>
+</body>
+</html>
