@@ -1,12 +1,12 @@
 {
   "name": "orbit-usage",
-  "displayName": "Orbit Usage",
+  "displayName": "Model Usage",
   "version": "1.0.0",
-  "description": "ORBIT Multi-Agent Model Usage & API Cost Telemetry Center: unifies Antigravity (live official agy CLI quota), OpenAI Codex, Claude Code, Gemini CLI, and Grok CLI with per-model API cost calculation, prompt-cache savings, and 9-currency conversion (USD default).",
+  "description": "Multi-agent model usage, live quota, and token monitor for Antigravity 2.0, OpenAI Codex, Claude Code, Gemini CLI, and Grok CLI (with optional API cost breakdown).",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "Open the Orbit Usage dashboard to check all AI agent quotas",
+    "Open Model Usage to check all AI agent quotas",
     "Check my remaining Antigravity and Codex quota percentages",
-    "Which conversations and models consumed the most tokens today?"
+    "Which conversations and models used the most tokens today?"
   ]
 }

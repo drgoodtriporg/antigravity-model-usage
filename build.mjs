@@ -148,8 +148,8 @@ const appHtml = `<!doctype html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ORBIT — AI Agent Model Usage & API Cost Telemetry</title>
-  <meta name="description" content="Unified quota monitor, token analytics, prompt-cache savings, and multi-currency API cost dashboard for Antigravity 2.0, OpenAI Codex, Claude Code, Gemini CLI, and Grok CLI." />
+  <title>Model Usage</title>
+  <meta name="description" content="Unified AI agent quota and token usage monitor for Antigravity 2.0, OpenAI Codex, Claude Code, Gemini CLI, and Grok CLI." />
   <style>
 ${stylesCss}
   </style>

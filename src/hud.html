@@ -182,12 +182,12 @@
 
     <div class="popover" id="hud-popover">
       <div class="pop-head">
-        <span>ORBIT // LIVE QUOTAS</span>
-        <span id="pop-cost">$0.00 (24H)</span>
+        <span>MODEL USAGE</span>
+        <span id="pop-tok-head">0 tok (24H)</span>
       </div>
       <div id="pop-pools" style="display:flex;flex-direction:column;gap:8px;"></div>
       <div class="pop-foot">
-        <span id="pop-tok">0 tokens</span>
+        <span id="pop-cost">0 calls · $0.00</span>
         <button class="open-dash-btn" id="open-dash-btn">Dashboard ↗</button>
       </div>
     </div>
@@ -279,12 +279,11 @@
         itemsEl.innerHTML = htmlParts.join('');
       }
 
-      document.getElementById('pop-cost').textContent =
-        (data.costSummary?.formattedTotal || '$0.00') + ' (24H)';
       const tok = Number(data.totalTokens) || 0;
-      document.getElementById('pop-tok').textContent =
-        (tok >= 1e6 ? (tok / 1e6).toFixed(2) + 'M' : tok >= 1e3 ? (tok / 1e3).toFixed(1) + 'K' : tok) +
-        ' tok · ' + (data.cacheHitRate || 0) + '% cache';
+      const tokStr = tok >= 1e6 ? (tok / 1e6).toFixed(2) + 'M' : tok >= 1e3 ? (tok / 1e3).toFixed(1) + 'K' : String(tok);
+      document.getElementById('pop-tok-head').textContent = tokStr + ' tok (24H)';
+      document.getElementById('pop-cost').textContent =
+        (data.totalCalls || 0) + ' calls · ' + (data.costSummary?.formattedTotal || '$0.00');
 
       poolsEl.innerHTML = pills.length === 0
         ? '<div style="font-size:11px;color:rgba(226,232,240,0.5);">No active agent pools detected yet.</div>'

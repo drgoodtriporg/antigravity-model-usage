@@ -1,6 +1,6 @@
-# ORBIT // AI Agent Model Usage & API Cost Telemetry
+# Antigravity Model Usage
 
-> **Zero-dependency multi-agent quota monitor, token telemetry dashboard, macOS floating HUD, and terminal CLI** built for **Antigravity 2.0** and heavy AI-assisted software engineering workflows.
+> **Zero-dependency multi-agent quota & token usage monitor, web dashboard, macOS floating HUD, and terminal CLI** built for **Antigravity 2.0**, **OpenAI Codex**, **Claude Code**, **Gemini CLI**, and **Grok CLI**.
 
 [![Version](https://img.shields.io/badge/version-v1.0.0-38bdf8?style=flat-square&labelColor=0e131b)](https://github.com/drgoodtriporg/antigravity-model-usage)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-0%20npm%20packages-10b981?style=flat-square&labelColor=0e131b)](#quick-start-installation)
@@ -11,9 +11,7 @@
 
 ## Overview
 
-When working across multiple AI coding tools simultaneously, subscription percentages and raw token counts live in separate silos—and it's nearly impossible to tell how much real equivalent API dollar value you've consumed or saved via prompt caching.
-
-**ORBIT** unifies all five major AI agent ecosystems into a single real-time telemetry engine with **zero external npm dependencies**:
+When working across multiple AI coding agents simultaneously, remaining quotas and token usage live in separate silos. **Antigravity Model Usage** brings all five major AI agent ecosystems into one usage-first dashboard—putting **live remaining quotas, reset countdowns, token volume, and cache hit rates first**, with optional equivalent API cost breakdowns in **USD** (+ 8 other currencies) secondary.
 
 | Agent / Tool | Quota Source | Local Telemetry Source |
 | :--- | :--- | :--- |

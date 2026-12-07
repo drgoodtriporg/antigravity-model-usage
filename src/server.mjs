@@ -261,9 +261,9 @@ async function startMcpServer() {
     resources: [
       {
         uri: APP_URI,
-        name: 'ORBIT Model Usage Dashboard',
+        name: 'Model Usage Dashboard',
         description:
-          'Unified AI agent quota, token telemetry, prompt-cache savings, and API cost dashboard for Antigravity, OpenAI Codex, Claude Code, Gemini CLI & Grok CLI.',
+          'Unified AI agent quota and token usage monitor for Antigravity, OpenAI Codex, Claude Code, Gemini CLI & Grok CLI.',
         mimeType: 'text/html;profile=mcp-app',
         _meta: {
           ui: {
@@ -294,9 +294,9 @@ async function startMcpServer() {
     tools: [
       {
         name: 'open_model_usage',
-        title: 'Orbit Usage',
+        title: 'Model Usage',
         description:
-          'Open the ORBIT AI Agent Usage & API Cost Dashboard to inspect live quotas, token consumption, cache savings, and top conversations across Antigravity, Codex, Claude Code, Gemini CLI, and Grok CLI.',
+          'Open the Model Usage dashboard to inspect live quotas, token volume, prompt-cache hit rates, and top conversations across Antigravity, Codex, Claude Code, Gemini CLI, and Grok CLI.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -327,8 +327,8 @@ async function startMcpServer() {
           },
           'com.google.antigravity/ui': {
             entrypoints: [
-              { type: 'aux_pane', title: 'Orbit Usage' },
-              { type: 'global', title: 'Orbit Usage' },
+              { type: 'aux_pane', title: 'Model Usage' },
+              { type: 'global', title: 'Model Usage' },
             ],
           },
         },

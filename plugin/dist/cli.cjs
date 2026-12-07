@@ -3604,6 +3604,7 @@ async function collectUsageStats(
   }
 
   const allPlatformsUsd = Object.values(platformAcc).reduce((s, p) => s + p.costUsd, 0);
+  const allPlatformsTokens = Object.values(platformAcc).reduce((s, p) => s + p.totalTokens, 0);
   const platformCosts = Object.values(platformAcc).map((p) => ({
     ...p,
     costUsd: roundUsd(p.costUsd, 4),
@@ -3613,6 +3614,10 @@ async function collectUsageStats(
     cacheSavedUsd: roundUsd(p.cacheSavedUsd, 4),
     sharePct:
       allPlatformsUsd > 0 ? Math.round((p.costUsd / allPlatformsUsd) * 1000) / 10 : 0,
+    tokenSharePct:
+      allPlatformsTokens > 0
+        ? Math.round((p.totalTokens / allPlatformsTokens) * 1000) / 10
+        : 0,
   }));
 
   const validFilter =
@@ -3812,11 +3817,13 @@ async function collectUsageStats(
         cacheSavedUsd: roundUsd(m.cacheSavedUsd, 4),
         cacheHitPct:
           promptTok > 0 ? Math.round((m.cacheReadTokens / promptTok) * 1000) / 10 : 0,
+        tokenSharePct:
+          totalTokens > 0 ? Math.round((m.totalTokens / totalTokens) * 1000) / 10 : 0,
         costSharePct:
           totalCostUsd > 0 ? Math.round((m.costUsd / totalCostUsd) * 1000) / 10 : 0,
       };
     })
-    .sort((a, b) => b.costUsd - a.costUsd || b.totalTokens - a.totalTokens);
+    .sort((a, b) => b.totalTokens - a.totalTokens || b.calls - a.calls);
 
   const timelineOut = Array.from(bucketMap.values())
     .map((b) => ({ ...b, costUsd: roundUsd(b.costUsd, 4) }))
@@ -3921,7 +3928,7 @@ async function collectUsageStats(
     agents,
     pills,
     tasks,
-    menuBarText: menuParts.length > 0 ? menuParts.join(' · ') : 'ORBIT',
+    menuBarText: menuParts.length > 0 ? menuParts.join(' · ') : 'Model Usage',
     totalCalls,
     totalConversations,
     inputTokens,
@@ -3934,7 +3941,7 @@ async function collectUsageStats(
     models: modelsOut,
     timeline: timelineOut,
     topConversations: convTotals
-      .sort((a, b) => b.costUsd - a.costUsd || b.totalTokens - a.totalTokens)
+      .sort((a, b) => b.totalTokens - a.totalTokens || b.calls - a.calls)
       .slice(0, MAX_CONVERSATIONS_IN_RANKING),
     quotas: {
       countMode: config.countMode,
@@ -4484,9 +4491,9 @@ async function startMcpServer() {
     resources: [
       {
         uri: APP_URI,
-        name: 'ORBIT Model Usage Dashboard',
+        name: 'Model Usage Dashboard',
         description:
-          'Unified AI agent quota, token telemetry, prompt-cache savings, and API cost dashboard for Antigravity, OpenAI Codex, Claude Code, Gemini CLI & Grok CLI.',
+          'Unified AI agent quota and token usage monitor for Antigravity, OpenAI Codex, Claude Code, Gemini CLI & Grok CLI.',
         mimeType: 'text/html;profile=mcp-app',
         _meta: {
           ui: {
@@ -4517,9 +4524,9 @@ async function startMcpServer() {
     tools: [
       {
         name: 'open_model_usage',
-        title: 'Orbit Usage',
+        title: 'Model Usage',
         description:
-          'Open the ORBIT AI Agent Usage & API Cost Dashboard to inspect live quotas, token consumption, cache savings, and top conversations across Antigravity, Codex, Claude Code, Gemini CLI, and Grok CLI.',
+          'Open the Model Usage dashboard to inspect live quotas, token volume, prompt-cache hit rates, and top conversations across Antigravity, Codex, Claude Code, Gemini CLI, and Grok CLI.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -4550,8 +4557,8 @@ async function startMcpServer() {
           },
           'com.google.antigravity/ui': {
             entrypoints: [
-              { type: 'aux_pane', title: 'Orbit Usage' },
-              { type: 'global', title: 'Orbit Usage' },
+              { type: 'aux_pane', title: 'Model Usage' },
+              { type: 'global', title: 'Model Usage' },
             ],
           },
         },
@@ -4886,25 +4893,11 @@ Examples:
   const curr = stats.costSummary?.currency || 'USD';
   console.log('');
   console.log(
-    `  ${C.bold}${C.cyan}ORBIT // MODEL USAGE TELEMETRY${C.reset}  ${C.dim}[Window: ${stats.range.toUpperCase()} · Currency: ${curr}${stats.demoMode ? ' · DEMO DATA' : ''}]${C.reset}`
+    `  ${C.bold}${C.cyan}MODEL USAGE${C.reset}  ${C.dim}[Window: ${stats.range.toUpperCase()} · Currency: ${curr}${stats.demoMode ? ' · DEMO' : ''}]${C.reset}`
   );
   console.log(`  ${C.dim}${'─'.repeat(68)}${C.reset}`);
 
-  // Summary strip
-  console.log(
-    `  ${C.bold}Equivalent API Cost:${C.reset} ${C.green}${stats.costSummary.formattedTotal}${C.reset}   ` +
-      `${C.bold}Cache Saved:${C.reset} ${C.cyan}${stats.costSummary.formattedCacheSaved}${C.reset} (${stats.costSummary.savingsPct}%)`
-  );
-  console.log(
-    `  ${C.bold}Total Tokens:${C.reset} ${fmtTok(stats.totalTokens)} ` +
-      `${C.dim}(In: ${fmtTok(stats.inputTokens)} · Cache: ${fmtTok(stats.cacheReadTokens)} · Out: ${fmtTok(stats.outputTokens)})${C.reset}`
-  );
-  console.log(
-    `  ${C.bold}Activity:${C.reset} ${stats.totalCalls} calls across ${stats.totalConversations} sessions · ${stats.cacheHitRate}% prompt cache hit`
-  );
-  console.log('');
-
-  // Quota pools
+  // 1. Quota pools first
   console.log(`  ${C.bold}ACTIVE QUOTA POOLS${C.reset}`);
   if (stats.pills.length === 0) {
     console.log(`  ${C.dim}No active local agent logs detected yet (try --demo to preview).${C.reset}`);
@@ -4924,15 +4917,28 @@ Examples:
   }
   console.log('');
 
-  // Models table
+  // 2. Token & activity summary before cost
+  console.log(
+    `  ${C.bold}Total Tokens:${C.reset} ${C.cyan}${fmtTok(stats.totalTokens)}${C.reset} ` +
+      `${C.dim}(In: ${fmtTok(stats.inputTokens)} · Cache: ${fmtTok(stats.cacheReadTokens)} · Out: ${fmtTok(stats.outputTokens)})${C.reset}`
+  );
+  console.log(
+    `  ${C.bold}Activity:${C.reset} ${stats.totalCalls} calls across ${stats.totalConversations} sessions · ${stats.cacheHitRate}% prompt cache hit`
+  );
+  console.log(
+    `  ${C.bold}Est. API Cost:${C.reset} ${C.dim}${stats.costSummary.formattedTotal} (cache saved ${stats.costSummary.formattedCacheSaved}, ${stats.costSummary.savingsPct}%)${C.reset}`
+  );
+  console.log('');
+
+  // 3. Models table (tokens first, cost secondary)
   if (stats.models.length > 0) {
-    console.log(`  ${C.bold}MODEL COST & TOKEN BREAKDOWN${C.reset}`);
+    console.log(`  ${C.bold}MODEL USAGE BREAKDOWN${C.reset}`);
     for (const m of stats.models.slice(0, 8)) {
       const costStr = formatCurrencyValue(m.costUsd, curr);
       console.log(
         `  ${m.name.padEnd(24)} ${C.dim}${m.agentName.padEnd(14)}${C.reset} ` +
-          `${costStr.padStart(10)}  ${fmtTok(m.totalTokens).padStart(9)} tok  ` +
-          `${C.dim}(${String(m.calls).padStart(3)} calls · ${m.cacheHitPct}% cache)${C.reset}`
+          `${fmtTok(m.totalTokens).padStart(9)} tok  ${String(m.calls).padStart(3)} calls  ` +
+          `${C.dim}(${m.cacheHitPct}% cache · ${costStr})${C.reset}`
       );
     }
     console.log('');

@@ -109,25 +109,11 @@ Examples:
   const curr = stats.costSummary?.currency || 'USD';
   console.log('');
   console.log(
-    `  ${C.bold}${C.cyan}ORBIT // MODEL USAGE TELEMETRY${C.reset}  ${C.dim}[Window: ${stats.range.toUpperCase()} · Currency: ${curr}${stats.demoMode ? ' · DEMO DATA' : ''}]${C.reset}`
+    `  ${C.bold}${C.cyan}MODEL USAGE${C.reset}  ${C.dim}[Window: ${stats.range.toUpperCase()} · Currency: ${curr}${stats.demoMode ? ' · DEMO' : ''}]${C.reset}`
   );
   console.log(`  ${C.dim}${'─'.repeat(68)}${C.reset}`);
 
-  // Summary strip
-  console.log(
-    `  ${C.bold}Equivalent API Cost:${C.reset} ${C.green}${stats.costSummary.formattedTotal}${C.reset}   ` +
-      `${C.bold}Cache Saved:${C.reset} ${C.cyan}${stats.costSummary.formattedCacheSaved}${C.reset} (${stats.costSummary.savingsPct}%)`
-  );
-  console.log(
-    `  ${C.bold}Total Tokens:${C.reset} ${fmtTok(stats.totalTokens)} ` +
-      `${C.dim}(In: ${fmtTok(stats.inputTokens)} · Cache: ${fmtTok(stats.cacheReadTokens)} · Out: ${fmtTok(stats.outputTokens)})${C.reset}`
-  );
-  console.log(
-    `  ${C.bold}Activity:${C.reset} ${stats.totalCalls} calls across ${stats.totalConversations} sessions · ${stats.cacheHitRate}% prompt cache hit`
-  );
-  console.log('');
-
-  // Quota pools
+  // 1. Quota pools first
   console.log(`  ${C.bold}ACTIVE QUOTA POOLS${C.reset}`);
   if (stats.pills.length === 0) {
     console.log(`  ${C.dim}No active local agent logs detected yet (try --demo to preview).${C.reset}`);
@@ -147,15 +133,28 @@ Examples:
   }
   console.log('');
 
-  // Models table
+  // 2. Token & activity summary before cost
+  console.log(
+    `  ${C.bold}Total Tokens:${C.reset} ${C.cyan}${fmtTok(stats.totalTokens)}${C.reset} ` +
+      `${C.dim}(In: ${fmtTok(stats.inputTokens)} · Cache: ${fmtTok(stats.cacheReadTokens)} · Out: ${fmtTok(stats.outputTokens)})${C.reset}`
+  );
+  console.log(
+    `  ${C.bold}Activity:${C.reset} ${stats.totalCalls} calls across ${stats.totalConversations} sessions · ${stats.cacheHitRate}% prompt cache hit`
+  );
+  console.log(
+    `  ${C.bold}Est. API Cost:${C.reset} ${C.dim}${stats.costSummary.formattedTotal} (cache saved ${stats.costSummary.formattedCacheSaved}, ${stats.costSummary.savingsPct}%)${C.reset}`
+  );
+  console.log('');
+
+  // 3. Models table (tokens first, cost secondary)
   if (stats.models.length > 0) {
-    console.log(`  ${C.bold}MODEL COST & TOKEN BREAKDOWN${C.reset}`);
+    console.log(`  ${C.bold}MODEL USAGE BREAKDOWN${C.reset}`);
     for (const m of stats.models.slice(0, 8)) {
       const costStr = formatCurrencyValue(m.costUsd, curr);
       console.log(
         `  ${m.name.padEnd(24)} ${C.dim}${m.agentName.padEnd(14)}${C.reset} ` +
-          `${costStr.padStart(10)}  ${fmtTok(m.totalTokens).padStart(9)} tok  ` +
-          `${C.dim}(${String(m.calls).padStart(3)} calls · ${m.cacheHitPct}% cache)${C.reset}`
+          `${fmtTok(m.totalTokens).padStart(9)} tok  ${String(m.calls).padStart(3)} calls  ` +
+          `${C.dim}(${m.cacheHitPct}% cache · ${costStr})${C.reset}`
       );
     }
     console.log('');

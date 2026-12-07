@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>ORBIT — AI Agent Model Usage & API Cost Telemetry</title>
-  <meta name="description" content="Unified quota monitor, token analytics, prompt-cache savings, and multi-currency API cost dashboard for Antigravity 2.0, OpenAI Codex, Claude Code, Gemini CLI, and Grok CLI." />
+  <title>Model Usage</title>
+  <meta name="description" content="Unified AI agent quota and token usage monitor for Antigravity 2.0, OpenAI Codex, Claude Code, Gemini CLI, and Grok CLI." />
   <style>
 /* ==========================================================================
    ORBIT // Model Usage & Cost Telemetry Design System
@@ -1164,8 +1164,8 @@ let demoOverride =
 let currentData = null;
 let selectedCurrency = null;
 let activeTheme = 'obsidian';
-let chartMetric = 'cost'; // 'cost' | 'tokens'
-let modelSortBy = 'cost'; // 'cost' | 'tokens' | 'calls' | 'cache'
+let chartMetric = 'tokens'; // 'tokens' | 'cost'
+let modelSortBy = 'tokens'; // 'tokens' | 'calls' | 'cost' | 'cache'
 let modelSearch = '';
 let rateSearch = '';
 let sessionTab = 'sessions'; // 'sessions' | 'tasks'
@@ -1620,8 +1620,8 @@ function renderMiniMode(data) {
             </svg>
           </div>
           <div class="brand-titles">
-            <h1 class="brand-h1">ORBIT <span class="mono" style="font-size:12px;color:var(--text-muted)">MINI</span></h1>
-            <div class="brand-sub mono">${esc(fmtMoney(cs.totalUsd || 0, data))} · ${fmtTokens(data.totalTokens)} tok (${esc(data.range.toUpperCase())})</div>
+            <h1 class="brand-h1">Model Usage <span class="mono" style="font-size:12px;color:var(--text-muted)">MINI</span></h1>
+            <div class="brand-sub mono">${fmtTokens(data.totalTokens)} tok · ${data.totalCalls || 0} calls · ${esc(fmtMoney(cs.totalUsd || 0, data))} (${esc(data.range.toUpperCase())})</div>
           </div>
         </div>
         <div class="controls-cluster">
@@ -1905,7 +1905,7 @@ function render() {
   if (!currentData) {
     root.innerHTML = `
       <div class="empty-state" style="padding:72px 20px;">
-        <div class="mono" style="font-size:13px;color:var(--text-secondary);">Initializing ORBIT Multi-Agent Telemetry…</div>
+        <div class="mono" style="font-size:13px;color:var(--text-secondary);">Loading Model Usage…</div>
       </div>
     `;
     return;
@@ -1924,7 +1924,7 @@ function render() {
   const cards = buildPoolCards(data);
   const isDemo = Boolean(data.demoMode);
 
-  // Sort & filter models
+  // Sort & filter models (usage/tokens first by default)
   const filteredModels = (data.models || [])
     .filter((m) => {
       if (!modelSearch.trim()) return true;
@@ -1936,10 +1936,10 @@ function render() {
       );
     })
     .sort((a, b) => {
-      if (modelSortBy === 'tokens') return b.totalTokens - a.totalTokens;
-      if (modelSortBy === 'calls') return b.calls - a.calls;
+      if (modelSortBy === 'cost') return b.costUsd - a.costUsd || b.totalTokens - a.totalTokens;
+      if (modelSortBy === 'calls') return b.calls - a.calls || b.totalTokens - a.totalTokens;
       if (modelSortBy === 'cache') return b.cacheHitPct - a.cacheHitPct;
-      return b.costUsd - a.costUsd || b.totalTokens - a.totalTokens;
+      return b.totalTokens - a.totalTokens || b.calls - a.calls;
     });
 
   const activePlatforms = (data.platformCosts || []).filter((p) => p.totalTokens > 0 || p.calls > 0);
@@ -1950,17 +1950,16 @@ function render() {
       <div class="brand-group">
         <div class="brand-mark" aria-hidden="true">
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="3.2"/>
-            <ellipse cx="12" cy="12" rx="10" ry="4.5" transform="rotate(-28 12 12)"/>
+            <rect x="3" y="12" width="4" height="9" rx="1"/>
+            <rect x="10" y="7" width="4" height="14" rx="1"/>
+            <rect x="17" y="3" width="4" height="18" rx="1"/>
           </svg>
         </div>
         <div class="brand-titles">
-          <h1 class="brand-h1">
-            ORBIT // Model Usage
-          </h1>
+          <h1 class="brand-h1">Model Usage</h1>
           <div class="brand-sub">
             <span><span class="status-dot ${isDemo ? 'demo' : ''}"></span> ${
-              isDemo ? 'Sample Telemetry Preview' : 'Local Logs & Official CLI Sync'
+              isDemo ? 'Sample Preview' : 'Local Logs & Official CLI Sync'
             }</span>
             <span>·</span>
             <span class="mono">Updated ${esc(fmtRelativeTime(data.generatedAt))}</span>
@@ -2019,74 +2018,13 @@ function render() {
     </header>
 
     <main>
-      <!-- Executive KPI Strip -->
-      <section class="kpi-grid" aria-label="Usage Summary Metrics">
-        <div class="kpi-card">
-          <div class="kpi-label">
-            <span>Equivalent API Value</span>
-            <span class="badge badge-est mono">${esc(data.range.toUpperCase())}</span>
-          </div>
-          <div class="kpi-value mono">${esc(fmtMoney(cs.totalUsd || 0, data))}</div>
-          <div class="kpi-sub mono">
-            ${
-              activeCurr.code !== 'USD'
-                ? `<span>${esc(fmtMoney(cs.totalUsd || 0, data, 'USD'))} USD</span> · `
-                : ''
-            }
-            <span>Out: ${esc(fmtMoney(cs.outputUsd || 0, data))}</span>
-          </div>
-        </div>
-
-        <div class="kpi-card">
-          <div class="kpi-label">
-            <span>Prompt Cache Savings</span>
-            <span class="badge badge-live mono">${cs.savingsPct || 0}% saved</span>
-          </div>
-          <div class="kpi-value mono" style="color:var(--accent-emerald);">${esc(
-            fmtMoney(cs.cacheSavedUsd || 0, data)
-          )}</div>
-          <div class="kpi-sub mono">
-            <span>Uncached: ${esc(fmtMoney(cs.withoutCacheUsd || 0, data))}</span>
-          </div>
-        </div>
-
-        <div class="kpi-card">
-          <div class="kpi-label">
-            <span>Total Token Volume</span>
-            <span class="badge badge-cal mono">${data.cacheHitRate || 0}% cache hit</span>
-          </div>
-          <div class="kpi-value mono">${esc(fmtTokens(data.totalTokens || 0))}</div>
-          <div class="kpi-sub mono">
-            <span>In ${fmtTokens(data.inputTokens)}</span> ·
-            <span>Cache ${fmtTokens(data.cacheReadTokens)}</span> ·
-            <span>Out ${fmtTokens(data.outputTokens)}</span>
-          </div>
-        </div>
-
-        <div class="kpi-card">
-          <div class="kpi-label">
-            <span>Agent Calls & Sessions</span>
-            ${
-              tasksObj.runningCount > 0
-                ? `<span class="badge badge-live mono">▶ ${tasksObj.runningCount} active</span>`
-                : `<span class="badge badge-est mono">Idle</span>`
-            }
-          </div>
-          <div class="kpi-value mono">${(data.totalCalls || 0).toLocaleString('en-US')}</div>
-          <div class="kpi-sub mono">
-            <span>Across ${data.totalConversations || 0} sessions</span>
-            ${tasksObj.unreadCount > 0 ? ` · <span style="color:var(--accent-amber);">● ${tasksObj.unreadCount} unread</span>` : ''}
-          </div>
-        </div>
-      </section>
-
-      <!-- 6 Platform Quota & Spend Cards -->
+      <!-- 1. Agent Quota Pools First -->
       <section aria-label="Agent Quota Pools">
         <div class="section-head">
           <h2 class="section-title">
-            Agent Quota Pools & Spend
+            Agent Quotas & Active Usage
             <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--text-muted);">
-              — click any card to filter breakdown
+              — click any card to filter
             </span>
           </h2>
           ${
@@ -2119,7 +2057,7 @@ function render() {
                       <span class="pool-swatch" style="background:${esc(c.color)}"></span>
                       <span class="pool-name">${esc(c.name)}</span>
                     </div>
-                    <span class="pool-cost-tag mono">${esc(fmtMoney(c.costUsd, data))}</span>
+                    <span class="pool-cost-tag mono">${fmtTokens(c.totalTokens)}</span>
                   </div>
 
                   <div class="quota-meters">
@@ -2142,8 +2080,8 @@ function render() {
                         : `
                       <div class="meter-row">
                         <div class="meter-labels mono">
-                          <span>API / CLI Telemetry</span>
-                          <span>Cache saved ${esc(fmtMoney(c.cacheSavedUsd, data))}</span>
+                          <span>CLI Session Usage</span>
+                          <span>${c.calls} calls</span>
                         </div>
                         <div class="meter-track">
                           <div class="meter-fill" style="width:${c.calls > 0 ? 100 : 0}%;background:${esc(
@@ -2169,7 +2107,7 @@ function render() {
                   </div>
 
                   <div class="pool-foot">
-                    <span class="mono">${esc(c.footLeft)}</span>
+                    <span class="mono">${c.calls} calls · ${esc(fmtMoney(c.costUsd, data))}</span>
                     <span class="badge ${badgeCls} mono">${esc(c.badgeText)}</span>
                   </div>
                 </article>
@@ -2179,21 +2117,80 @@ function render() {
         </div>
       </section>
 
-      <!-- Analytics Row: Timeline + Platform Share -->
+      <!-- 2. Usage-First KPI Strip (Tokens -> Calls -> Cache -> Est. Cost) -->
+      <section class="kpi-grid" aria-label="Usage Summary Metrics">
+        <div class="kpi-card">
+          <div class="kpi-label">
+            <span>Total Token Volume</span>
+            <span class="badge badge-est mono">${esc(data.range.toUpperCase())}</span>
+          </div>
+          <div class="kpi-value mono">${esc(fmtTokens(data.totalTokens || 0))}</div>
+          <div class="kpi-sub mono">
+            <span>In ${fmtTokens(data.inputTokens)}</span> ·
+            <span>Cache ${fmtTokens(data.cacheReadTokens)}</span> ·
+            <span>Out ${fmtTokens(data.outputTokens)}</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">
+            <span>Agent Calls & Sessions</span>
+            ${
+              tasksObj.runningCount > 0
+                ? `<span class="badge badge-live mono">▶ ${tasksObj.runningCount} active</span>`
+                : `<span class="badge badge-est mono">Idle</span>`
+            }
+          </div>
+          <div class="kpi-value mono">${(data.totalCalls || 0).toLocaleString('en-US')}</div>
+          <div class="kpi-sub mono">
+            <span>Across ${data.totalConversations || 0} sessions</span>
+            ${tasksObj.unreadCount > 0 ? ` · <span style="color:var(--accent-amber);">● ${tasksObj.unreadCount} unread</span>` : ''}
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">
+            <span>Prompt Cache Hit Rate</span>
+            <span class="badge badge-live mono">${cs.savingsPct || 0}% saved</span>
+          </div>
+          <div class="kpi-value mono" style="color:var(--accent-emerald);">${data.cacheHitRate || 0}%</div>
+          <div class="kpi-sub mono">
+            <span>Cache read ${fmtTokens(data.cacheReadTokens)} · saved ${esc(fmtMoney(cs.cacheSavedUsd || 0, data))}</span>
+          </div>
+        </div>
+
+        <div class="kpi-card">
+          <div class="kpi-label">
+            <span>Equivalent API Cost</span>
+            <span class="badge badge-cal mono">${esc(activeCurr.code)}</span>
+          </div>
+          <div class="kpi-value mono">${esc(fmtMoney(cs.totalUsd || 0, data))}</div>
+          <div class="kpi-sub mono">
+            ${
+              activeCurr.code !== 'USD'
+                ? `<span>${esc(fmtMoney(cs.totalUsd || 0, data, 'USD'))} USD</span> · `
+                : ''
+            }
+            <span>Out: ${esc(fmtMoney(cs.outputUsd || 0, data))}</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. Analytics Row: Usage Timeline (Tokens default) + Platform Token Share -->
       <section class="analytics-row" aria-label="Usage Timeline and Platform Distribution">
         <div class="panel">
           <div class="panel-header">
             <div>
-              <h3 class="panel-title">Consumption Timeline</h3>
+              <h3 class="panel-title">Usage Timeline</h3>
               <div class="panel-subtitle">Hourly / daily distribution (${esc(
                 data.agentFilter === 'all' ? 'All enabled agents' : data.agentFilter
               )})</div>
             </div>
             <div class="seg-group">
+              <button id="metric-tokens-btn" class="seg-btn ${chartMetric === 'tokens' ? 'active' : ''}">Tokens</button>
               <button id="metric-cost-btn" class="seg-btn ${chartMetric === 'cost' ? 'active' : ''}">Cost (${esc(
                 activeCurr.symbol
               )})</button>
-              <button id="metric-tokens-btn" class="seg-btn ${chartMetric === 'tokens' ? 'active' : ''}">Tokens</button>
             </div>
           </div>
           <div class="chart-wrap">
@@ -2204,8 +2201,8 @@ function render() {
         <div class="panel">
           <div class="panel-header">
             <div>
-              <h3 class="panel-title">Platform Cost Distribution</h3>
-              <div class="panel-subtitle">Share of equivalent API spend</div>
+              <h3 class="panel-title">Platform Usage Share</h3>
+              <div class="panel-subtitle">Token share across active agents</div>
             </div>
           </div>
 
@@ -2216,9 +2213,9 @@ function render() {
                 : activePlatforms
                     .map(
                       (p) => `
-                  <div class="stacked-seg" title="${esc(p.name)}: ${p.sharePct}%" style="width:${Math.max(
+                  <div class="stacked-seg" title="${esc(p.name)}: ${p.tokenSharePct ?? p.sharePct}%" style="width:${Math.max(
                     2,
-                    p.sharePct
+                    p.tokenSharePct ?? p.sharePct
                   )}%;background:${esc(p.color)}"></div>
                 `
                     )
@@ -2238,8 +2235,9 @@ function render() {
                   )}</span>
                 </div>
                 <div class="share-right mono">
-                  <span style="color:var(--text-muted);font-size:11.5px;">${p.sharePct}%</span>
-                  <span style="font-weight:600;min-width:62px;text-align:right;">${esc(
+                  <span style="font-weight:600;">${fmtTokens(p.totalTokens)}</span>
+                  <span style="color:var(--text-muted);font-size:11.5px;min-width:44px;text-align:right;">${p.tokenSharePct ?? p.sharePct}%</span>
+                  <span style="color:var(--text-muted);font-size:11.5px;min-width:56px;text-align:right;">${esc(
                     fmtMoney(p.costUsd, data)
                   )}</span>
                 </div>
@@ -2251,13 +2249,13 @@ function render() {
         </div>
       </section>
 
-      <!-- Bottom Row: Model Breakdown Table + Top Sessions / Tasks -->
+      <!-- 4. Bottom Row: Model Usage Breakdown (Tokens first) + Top Sessions / Tasks -->
       <section class="bottom-row" aria-label="Model Breakdown and Recent Sessions">
         <div class="panel">
           <div class="panel-header">
             <div>
-              <h3 class="panel-title">Model Cost & Token Breakdown</h3>
-              <div class="panel-subtitle">${filteredModels.length} active model streams</div>
+              <h3 class="panel-title">Model Usage Breakdown</h3>
+              <div class="panel-subtitle">${filteredModels.length} active models</div>
             </div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <input
@@ -2268,9 +2266,9 @@ function render() {
                 value="${esc(modelSearch)}"
               />
               <div class="seg-group">
-                <button data-sort="cost" class="seg-btn sort-btn ${modelSortBy === 'cost' ? 'active' : ''}">Cost</button>
                 <button data-sort="tokens" class="seg-btn sort-btn ${modelSortBy === 'tokens' ? 'active' : ''}">Tokens</button>
                 <button data-sort="calls" class="seg-btn sort-btn ${modelSortBy === 'calls' ? 'active' : ''}">Calls</button>
+                <button data-sort="cost" class="seg-btn sort-btn ${modelSortBy === 'cost' ? 'active' : ''}">Cost</button>
               </div>
             </div>
           </div>
@@ -2281,7 +2279,7 @@ function render() {
             <div class="empty-state">
               No model usage events recorded in this window.${
                 !isDemo && !isStaticSnapshotMode
-                  ? ' Click <strong>Demo Data</strong> in the top bar to preview multi-agent charts.'
+                  ? ' Click <strong>Demo Data</strong> in the top bar to preview.'
                   : ''
               }
             </div>
@@ -2292,11 +2290,11 @@ function render() {
                 <thead>
                   <tr>
                     <th>Model</th>
-                    <th class="num">Calls</th>
                     <th class="num">Tokens</th>
+                    <th class="num">Calls</th>
                     <th class="num">Cache Hit</th>
+                    <th class="num">Est. Cost</th>
                     <th class="num">Cache Saved</th>
-                    <th class="num">API Value</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2310,19 +2308,19 @@ function render() {
                           <span>${esc(m.name)}</span>
                         </div>
                         <div class="model-cell-sub mono">
-                          ${esc(m.agentName)} · $${m.rate?.input ?? 2}/$${m.rate?.cacheRead ?? 0.2}/$${m.rate?.output ?? 10} per 1M
+                          ${esc(m.agentName)} · In ${fmtTokens(m.inputTokens)} · Out ${fmtTokens(m.outputTokens)}
                         </div>
                       </td>
+                      <td class="num mono" style="font-weight:650;">
+                        ${fmtTokens(m.totalTokens)}
+                        <div style="font-size:10.5px;font-weight:400;color:var(--text-muted);">${m.tokenSharePct ?? m.costSharePct}%</div>
+                      </td>
                       <td class="num mono">${m.calls}</td>
-                      <td class="num mono">${fmtTokens(m.totalTokens)}</td>
                       <td class="num mono">${m.cacheHitPct}%</td>
+                      <td class="num mono">${esc(fmtMoney(m.costUsd, data))}</td>
                       <td class="num mono" style="color:var(--accent-emerald);">${esc(
                         fmtMoney(m.cacheSavedUsd, data)
                       )}</td>
-                      <td class="num mono" style="font-weight:650;">
-                        ${esc(fmtMoney(m.costUsd, data))}
-                        <div style="font-size:10.5px;font-weight:400;color:var(--text-muted);">${m.costSharePct}%</div>
-                      </td>
                     </tr>
                   `
                     )
@@ -2370,14 +2368,13 @@ function render() {
                         <div class="session-meta mono">
                           <span>${esc(c.agentName)}</span> ·
                           <span>${c.calls} calls</span> ·
-                          <span>${fmtTokens(c.totalTokens)} tok</span> ·
                           <span>${esc(fmtRelativeTime(c.lastActiveAt))}</span>
                         </div>
                       </div>
                       <div class="session-cost mono">
-                        <div style="font-weight:650;font-size:13px;">${esc(fmtMoney(c.costUsd, data))}</div>
-                        <div style="font-size:10.5px;color:var(--accent-emerald);">saved ${esc(
-                          fmtMoney(c.cacheSavedUsd, data)
+                        <div style="font-weight:650;font-size:13px;">${fmtTokens(c.totalTokens)} tok</div>
+                        <div style="font-size:10.5px;color:var(--text-muted);">${esc(
+                          fmtMoney(c.costUsd, data)
                         )}</div>
                       </div>
                     </div>
@@ -2428,10 +2425,10 @@ function render() {
 
     <footer class="footbar">
       <div>
-        <strong>ORBIT v${esc(data.version || '1.0.0')}</strong> · Zero-dependency AI Agent Telemetry for Antigravity 2.0, Codex, Claude Code, Gemini CLI & Grok
+        <strong>Model Usage v${esc(data.version || '1.0.0')}</strong> · Antigravity 2.0, Codex, Claude Code, Gemini CLI & Grok
       </div>
       <div class="mono">
-        Menu Bar Summary: ${esc(data.menuBarText || 'ORBIT')}
+        Menu Bar: ${esc(data.menuBarText || 'Model Usage')}
       </div>
     </footer>
 

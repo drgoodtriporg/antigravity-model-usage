@@ -780,6 +780,7 @@ export async function collectUsageStats(
   }
 
   const allPlatformsUsd = Object.values(platformAcc).reduce((s, p) => s + p.costUsd, 0);
+  const allPlatformsTokens = Object.values(platformAcc).reduce((s, p) => s + p.totalTokens, 0);
   const platformCosts = Object.values(platformAcc).map((p) => ({
     ...p,
     costUsd: roundUsd(p.costUsd, 4),
@@ -789,6 +790,10 @@ export async function collectUsageStats(
     cacheSavedUsd: roundUsd(p.cacheSavedUsd, 4),
     sharePct:
       allPlatformsUsd > 0 ? Math.round((p.costUsd / allPlatformsUsd) * 1000) / 10 : 0,
+    tokenSharePct:
+      allPlatformsTokens > 0
+        ? Math.round((p.totalTokens / allPlatformsTokens) * 1000) / 10
+        : 0,
   }));
 
   const validFilter =
@@ -988,11 +993,13 @@ export async function collectUsageStats(
         cacheSavedUsd: roundUsd(m.cacheSavedUsd, 4),
         cacheHitPct:
           promptTok > 0 ? Math.round((m.cacheReadTokens / promptTok) * 1000) / 10 : 0,
+        tokenSharePct:
+          totalTokens > 0 ? Math.round((m.totalTokens / totalTokens) * 1000) / 10 : 0,
         costSharePct:
           totalCostUsd > 0 ? Math.round((m.costUsd / totalCostUsd) * 1000) / 10 : 0,
       };
     })
-    .sort((a, b) => b.costUsd - a.costUsd || b.totalTokens - a.totalTokens);
+    .sort((a, b) => b.totalTokens - a.totalTokens || b.calls - a.calls);
 
   const timelineOut = Array.from(bucketMap.values())
     .map((b) => ({ ...b, costUsd: roundUsd(b.costUsd, 4) }))
@@ -1097,7 +1104,7 @@ export async function collectUsageStats(
     agents,
     pills,
     tasks,
-    menuBarText: menuParts.length > 0 ? menuParts.join(' · ') : 'ORBIT',
+    menuBarText: menuParts.length > 0 ? menuParts.join(' · ') : 'Model Usage',
     totalCalls,
     totalConversations,
     inputTokens,
@@ -1110,7 +1117,7 @@ export async function collectUsageStats(
     models: modelsOut,
     timeline: timelineOut,
     topConversations: convTotals
-      .sort((a, b) => b.costUsd - a.costUsd || b.totalTokens - a.totalTokens)
+      .sort((a, b) => b.totalTokens - a.totalTokens || b.calls - a.calls)
       .slice(0, MAX_CONVERSATIONS_IN_RANKING),
     quotas: {
       countMode: config.countMode,
